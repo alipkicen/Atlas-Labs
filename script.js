@@ -98,7 +98,8 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
     );
   });
 
-  // Hero stagger
+  // Hero stagger (homepage only — verify.html and other pages have no .hero)
+  if (document.querySelector('.hero')) {
   const heroTl = gsap.timeline({ delay: 0.2 });
   heroTl
     .fromTo('.h-eyebrow',
@@ -116,6 +117,7 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
     .fromTo('.h-scroll',
       { opacity: 0, y: 10 },
       { opacity: 1, y: 0, duration: 1, ease: 'power2.out' }, '-=0.3');
+  }
 
   gsap.fromTo('nav',
     { opacity: 0, y: -12 },
@@ -138,6 +140,8 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
     );
   });
 
+  // Commitment section stagger (homepage only)
+  if (document.querySelector('.c-grid')) {
   gsap.fromTo('.c-item',
     { opacity: 0, y: 30 },
     {
@@ -152,6 +156,7 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
       }
     }
   );
+  }
 } else {
   // GSAP unavailable — make all .rv elements visible immediately
   document.querySelectorAll('.rv,.h-eyebrow,.h-sub,.h-btns,.h-scroll').forEach(el => {
@@ -159,6 +164,28 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
     el.style.transform = 'none';
   });
 }
+
+// Recalculate scroll-trigger positions once fonts/images have actually
+// finished loading — without this, content that sits above the fold
+// (like verify.html's panel) can get measured too early and never
+// reveal itself since nothing ever scrolls to re-trigger it.
+if (typeof ScrollTrigger !== 'undefined') {
+  window.addEventListener('load', () => ScrollTrigger.refresh());
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => ScrollTrigger.refresh());
+  }
+}
+
+// Safety net: whatever the cause, never leave real content permanently
+// invisible. Anything still hidden after 2.5s gets force-shown.
+setTimeout(() => {
+  document.querySelectorAll('.rv').forEach(el => {
+    if (getComputedStyle(el).opacity === '0') {
+      el.style.opacity = '1';
+      el.style.transform = 'none';
+    }
+  });
+}, 2500);
 
 
 
@@ -427,3 +454,147 @@ document.querySelectorAll('.cat-tab').forEach(tab => {
 
 // Apply default filter (Performance) immediately on initial render
 filterProducts('performance');
+
+
+/* ══════════════════════════════════════════════════════════════
+   ATLAS RESEARCH LABS — Product Verification
+   Talks to Supabase via the `verify_product_code` RPC function
+   defined in supabase_setup.sql. That function is the ONLY thing
+   the anon key is allowed to call for this feature (see the SQL
+   file's comments) — there is no direct table access from here.
+══════════════════════════════════════════════════════════════ */
+
+// ─── 1. CONFIG — paste your project's values in here ───────────
+// Find both in: Supabase Dashboard → Settings → API
+const SUPABASE_URL = 'https://rsinffxwelunitfwolok.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJzaW5mZnh3ZWx1bml0ZndvbG9rIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM2MDUxNjAsImV4cCI6MjA5OTE4MTE2MH0.azBGK0f_6we9vhFB-t1CFQVgltpF5aIgWWpjqBGu_Fg';
+
+// `supabase` is the global exposed by the CDN script tag in verify.html
+const _sb = (typeof supabase !== 'undefined' && SUPABASE_URL.startsWith('http'))
+  ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  : null;
+
+// ─── 2. DOM refs ────────────────────────────────────────────────
+const vInput   = document.getElementById('batchInput');
+const vBtn     = document.getElementById('verifyBtn');
+const vResult  = document.getElementById('verifyResult');
+
+let isChecking = false;
+
+// ─── 3. Rendering helpers ───────────────────────────────────────
+function formatDate(d) {
+  if (!d) return null;
+  const dt = new Date(d + 'T00:00:00');
+  if (isNaN(dt)) return d;
+  return dt.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function renderAuthentic(row, code) {
+  const mfg = formatDate(row.manufactured_date);
+  const warnBlock = row.previously_verified
+    ? `<div class="v-rwarn">⚠ This product has been verified previously (checked ${row.verification_count} times). If you did not purchase from an authorized seller, please inspect the product carefully.</div>`
+    : '';
+
+  vResult.innerHTML = `
+    <div class="v-rcard ok">
+      <div class="v-ricon">✓</div>
+      <div>
+        <div class="v-rtitle">Authentic Atlas Product</div>
+        <div class="v-rmeta">
+          Product <span>${escapeHtml(row.product_name)}</span><br>
+          ${row.batch_number ? `Batch <span>${escapeHtml(row.batch_number)}</span><br>` : ''}
+          ${mfg ? `Manufactured <span>${mfg}</span><br>` : ''}
+          Status <span>${row.previously_verified ? 'Previously verified' : 'First verification'}</span>
+        </div>
+        ${warnBlock}
+      </div>
+    </div>`;
+}
+
+function renderInvalid(code) {
+  vResult.innerHTML = `
+    <div class="v-rcard bad">
+      <div class="v-ricon">✗</div>
+      <div>
+        <div class="v-rtitle">Invalid Code</div>
+        <div class="v-rmeta">This product may not be genuine. We couldn't match <span>${escapeHtml(code)}</span> to any verified batch on file.</div>
+      </div>
+    </div>`;
+}
+
+// A failed lookup (network/config problem) is NOT the same as an
+// invalid code — never tell a customer their real product looks
+// fake just because the request itself failed.
+function renderError() {
+  vResult.innerHTML = `
+    <div class="v-rcard warn">
+      <div class="v-ricon">!</div>
+      <div>
+        <div class="v-rtitle">Couldn't Check This Code</div>
+        <div class="v-rmeta">Something went wrong reaching our verification service. Please try again in a moment, or contact support if this keeps happening.</div>
+      </div>
+    </div>`;
+}
+
+function renderConfigMissing() {
+  vResult.innerHTML = `
+    <div class="v-rcard warn">
+      <div class="v-ricon">!</div>
+      <div>
+        <div class="v-rtitle">Verification Not Configured Yet</div>
+        <div class="v-rmeta">Add your Supabase URL and anon key near the top of script.js (search for SUPABASE_URL) to activate this feature.</div>
+      </div>
+    </div>`;
+}
+
+// ─── 4. Main lookup ─────────────────────────────────────────────
+async function runVerification() {
+  if (isChecking) return;
+  const code = (vInput.value || '').trim();
+
+  if (!code) { vResult.innerHTML = ''; return; }
+  if (code.length > 64) { renderInvalid(code); return; }
+
+  if (!_sb) { renderConfigMissing(); return; }
+
+  isChecking = true;
+  vBtn.classList.add('loading');
+  vBtn.disabled = true;
+
+  try {
+    const { data, error } = await _sb.rpc('verify_product_code', { p_code: code });
+
+    if (error) {
+      console.error('verify_product_code error:', error);
+      renderError();
+    } else {
+      const row = Array.isArray(data) ? data[0] : data;
+      if (row && row.found) {
+        renderAuthentic(row, code);
+      } else {
+        renderInvalid(code);
+      }
+    }
+  } catch (err) {
+    console.error('verify_product_code failed:', err);
+    renderError();
+  } finally {
+    isChecking = false;
+    vBtn.classList.remove('loading');
+    vBtn.disabled = false;
+  }
+}
+
+// ─── 5. Wire up events ──────────────────────────────────────────
+if (vBtn) vBtn.addEventListener('click', runVerification);
+if (vInput) {
+  vInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') runVerification();
+  });
+}
