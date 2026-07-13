@@ -1595,3 +1595,125 @@ nav.stuck::after {
 [data-p="vip"].p-card:hover .vip-badge { 
   box-shadow: 0 0 25px rgba(255,215,0,.8), 0 0 50px rgba(255,215,0,.5), inset 0 1px 0 rgba(255,255,255,.5) 
 }
+
+/* ══════════════════════════════════════════════════════════════
+   COMPACT PRODUCT GRID + DETAIL MODAL
+   Replaces the old full-width two-column .p-card layout. Cards now
+   show only image + name + category; full details (description,
+   quantity, purity, etc.) open in a modal on click.
+══════════════════════════════════════════════════════════════ */
+.p-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(240px,1fr));
+  gap:1.6rem;
+  max-width:1380px;
+  margin:0 auto 2rem;
+  padding:0 4rem 3rem;
+}
+.p-box{
+  --pc:var(--accent);
+  position:relative;
+  display:flex;flex-direction:column;
+  border:1px solid var(--border);
+  background:var(--bg2);
+  overflow:hidden;
+  cursor:none;
+  transition:border-color .35s,box-shadow .35s,transform .35s;
+}
+.p-box:hover,.p-box:focus-visible{
+  border-color:var(--pc);
+  box-shadow:0 12px 40px rgba(0,0,0,.35),0 0 0 1px var(--pc) inset;
+  transform:translateY(-4px);
+  outline:none;
+}
+.p-box-img{
+  position:relative;width:100%;aspect-ratio:1/1;overflow:hidden;background:var(--bg);
+}
+.p-box-img img{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:contain;object-position:center;
+  padding:1.1rem;
+  box-sizing:border-box;
+  transition:transform .6s cubic-bezier(.16,1,.3,1);
+}
+.p-box:hover .p-box-img img{transform:scale(1.05)}
+.p-box-info{padding:1.1rem 1.2rem 1.3rem;flex:1;display:flex;flex-direction:column;gap:.4rem}
+.p-box-cat{
+  font-family:'DM Mono',monospace;font-size:.56rem;
+  letter-spacing:.22em;text-transform:uppercase;color:var(--pc);
+}
+.p-box-name{
+  font-family:'Syne',sans-serif;font-weight:700;
+  font-size:1.05rem;line-height:1.25;color:var(--white);
+}
+.p-box-view{
+  position:absolute;bottom:1.1rem;right:1.2rem;
+  font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.08em;
+  color:var(--pc);opacity:0;transform:translateY(6px);
+  transition:opacity .3s,transform .3s;
+}
+.p-box:hover .p-box-view,.p-box:focus-visible .p-box-view{opacity:1;transform:translateY(0)}
+
+/* Modal */
+.p-modal-overlay{
+  position:fixed;inset:0;z-index:900;
+  background:rgba(4,3,1,.82);backdrop-filter:blur(6px);
+  display:flex;align-items:center;justify-content:center;
+  padding:2rem;
+  opacity:0;pointer-events:none;
+  transition:opacity .3s ease;
+}
+.p-modal-overlay.open{opacity:1;pointer-events:all}
+.p-modal{
+  --pc:var(--accent);
+  position:relative;
+  width:100%;max-width:820px;max-height:88vh;overflow-y:auto;
+  background:var(--bg);border:1px solid var(--border);
+  display:grid;grid-template-columns:1fr 1fr;
+  transform:translateY(20px) scale(.98);
+  transition:transform .35s cubic-bezier(.16,1,.3,1);
+}
+.p-modal-overlay.open .p-modal{transform:translateY(0) scale(1)}
+.p-modal-img{position:relative;background:var(--bg2);min-height:280px}
+.p-modal-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.p-modal-body{padding:3rem 2.6rem;display:flex;flex-direction:column;justify-content:center}
+.p-modal-cat{
+  font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.28em;
+  text-transform:uppercase;color:var(--pc);margin-bottom:1rem;
+}
+.p-modal-name{
+  font-family:'Syne',sans-serif;font-weight:800;
+  font-size:clamp(1.6rem,3vw,2.2rem);color:var(--white);
+  margin-bottom:1.2rem;line-height:1.1;
+}
+.p-modal-desc{font-size:.86rem;color:var(--muted);line-height:1.9;margin-bottom:2rem}
+.p-modal-meta{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--border)}
+.p-modal-mi{padding:.9rem 1rem;border-right:1px solid var(--border)}
+.p-modal-mi:last-child{border-right:none}
+.p-modal-ml{
+  font-family:'DM Mono',monospace;font-size:.5rem;letter-spacing:.2em;
+  text-transform:uppercase;color:rgba(201,169,110,.5);margin-bottom:.3rem;
+}
+.p-modal-mv{font-size:.8rem;color:var(--white);font-weight:600}
+.p-modal-close{
+  position:absolute;top:1rem;right:1rem;z-index:2;
+  width:38px;height:38px;border-radius:50%;
+  background:rgba(0,0,0,.5);border:1px solid var(--border);color:var(--white);
+  font-size:1.4rem;line-height:1;cursor:none;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .25s,border-color .25s;
+}
+.p-modal-close:hover{background:rgba(0,0,0,.75);border-color:var(--pc)}
+
+@media(max-width:820px){
+  .p-modal{grid-template-columns:1fr;max-height:90vh}
+  .p-modal-img{min-height:220px}
+  .p-modal-body{padding:2rem 1.6rem}
+}
+@media(max-width:640px){
+  .p-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1rem;padding:0 1.5rem 2rem}
+  .p-box-name{font-size:.92rem}
+  .p-modal-meta{grid-template-columns:1fr}
+  .p-modal-mi{border-right:none;border-bottom:1px solid var(--border)}
+  .p-modal-mi:last-child{border-bottom:none}
+}

@@ -14,7 +14,7 @@ document.addEventListener('mouseup',   () => document.body.classList.remove('cli
   requestAnimationFrame(loop);
 })();
 
-document.querySelectorAll('a,button,.p-card,.c-item').forEach(el=>{
+document.querySelectorAll('a,button,.p-box,.c-item').forEach(el=>{
   el.addEventListener('mouseenter',()=>document.body.classList.add('hov'));
   el.addEventListener('mouseleave',()=>document.body.classList.remove('hov'));
 });
@@ -57,16 +57,17 @@ document.querySelectorAll('.mag').forEach(el=>{
 /* ══════════════════════════════════════════════════════════════
    1. LENIS SMOOTH SCROLL (with mobile-safe fallback)
 ══════════════════════════════════════════════════════════════ */
+let _lenis = null;
 try {
   if (typeof Lenis !== 'undefined') {
-    const lenis = new Lenis({
+    _lenis = new Lenis({
       duration: 1.25,
       easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
     });
-    function lenisRaf(time){ lenis.raf(time); requestAnimationFrame(lenisRaf); }
+    function lenisRaf(time){ _lenis.raf(time); requestAnimationFrame(lenisRaf); }
     requestAnimationFrame(lenisRaf);
     if (typeof ScrollTrigger !== 'undefined') {
-      lenis.on('scroll', ScrollTrigger.update);
+      _lenis.on('scroll', ScrollTrigger.update);
     }
   }
 } catch(e) { console.warn('Lenis failed, using native scroll', e); }
@@ -124,16 +125,17 @@ if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
     { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out', delay: 0.1 }
   );
 
-  gsap.utils.toArray('.p-card').forEach((card, i) => {
+  gsap.utils.toArray('.p-box').forEach((card, i) => {
     gsap.fromTo(card,
-      { opacity: 0, x: i % 2 === 0 ? -50 : 50 },
+      { opacity: 0, y: 30 },
       {
-        opacity: 1, x: 0,
-        duration: 0.9,
+        opacity: 1, y: 0,
+        duration: 0.7,
         ease: 'power3.out',
+        delay: (i % 4) * 0.06,
         scrollTrigger: {
           trigger: card,
-          start: 'top 82%',
+          start: 'top 90%',
           toggleActions: 'play none none none'
         }
       }
@@ -353,11 +355,25 @@ window.addEventListener('scroll',()=>{
   if(orb) orb.style.transform=`translate(-50%, calc(-60% + ${window.scrollY*.25}px))`;
 },{passive:true});
 
-/* ── SMOOTH ANCHOR ── */
+/* ── SMOOTH ANCHOR ──
+   IMPORTANT: when Lenis is running it owns the scroll position every
+   animation frame, so a plain t.scrollIntoView() gets fought/overridden
+   the instant Lenis's next tick runs — the page either snaps back or
+   the click looks like it "did nothing". Route through lenis.scrollTo()
+   instead so the two don't fight, and only fall back to scrollIntoView
+   when Lenis isn't available. */
 document.querySelectorAll('a[href^="#"]').forEach(a=>{
   a.addEventListener('click', e=>{
-    const t=document.querySelector(a.getAttribute('href'));
-    if(t){ e.preventDefault(); t.scrollIntoView({behavior:'smooth',block:'start'}); }
+    const href = a.getAttribute('href');
+    if (!href || href === '#') return;
+    const t = document.querySelector(href);
+    if (!t) return;
+    e.preventDefault();
+    if (_lenis) {
+      _lenis.scrollTo(t, { offset: -80 });
+    } else {
+      t.scrollIntoView({behavior:'smooth', block:'start'});
+    }
   });
 });
 
@@ -418,11 +434,11 @@ function filterProducts(category) {
     t.classList.toggle('active', t.getAttribute('data-filter') === category);
   });
 
-  // Show/hide products based on category
-  document.querySelectorAll('.p-card').forEach(card => {
+  // Show/hide individual product boxes based on category
+  document.querySelectorAll('.p-box').forEach(card => {
     const cardCategory = card.getAttribute('data-category');
     if (cardCategory === category) {
-      card.style.display = 'grid';
+      card.style.display = '';
       // Force instantly visible — bypasses GSAP's scroll-triggered
       // fade-in, which would otherwise wait for a scroll position
       // calculated before the tab filter changed the page layout.
@@ -434,7 +450,12 @@ function filterProducts(category) {
     }
   });
 
-  // Hide category dividers that don't match
+  // Hide the whole grid container for categories with no visible cards,
+  // and hide category dividers that don't match.
+  document.querySelectorAll('.p-grid').forEach(grid => {
+    const hasMatch = grid.querySelector(`.p-box[data-category="${category}"]`);
+    grid.style.display = hasMatch ? 'grid' : 'none';
+  });
   document.querySelectorAll('.cat-divider').forEach(divider => {
     divider.style.display = (divider.getAttribute('id') === category) ? 'flex' : 'none';
   });
@@ -598,3 +619,74 @@ if (vInput) {
     if (e.key === 'Enter') runVerification();
   });
 }
+
+
+/* ══════════════════════════════════════════════════════════════
+   PRODUCT DETAIL MODAL
+   Compact cards in the grid only show image + name + category.
+   Clicking a card opens this modal with the full description,
+   quantity/purity meta, etc. The product image is *not* duplicated
+   here — we just reuse the <img> already sitting in the clicked card.
+══════════════════════════════════════════════════════════════ */
+const PRODUCTS_META = {"bpc": {"name": "BPC-157 TB 500", "tag": "Regenerative Peptide Blend", "desc": "A synergistic peptide blend combining two extensively researched compounds. BPC-157 supports healing of muscles, tendons, ligaments, and the digestive system, while TB500 drives enhanced cellular repair, tissue regeneration, and improved mobility \u2014 making this combination a leading focus in recovery, performance, and longevity-focused research.", "meta": [["Peptides", "BPC-157 \u00b7 TB500"], ["Quantity", "5 mg"], ["Purity", "99%"]], "color": "#e8873a"}, "mots": {"name": "MOTS-c", "tag": "Mitochondrial Peptide", "desc": "A mitochondria-derived peptide recognized for its potential role in supporting cellular energy production, metabolic function, and overall longevity research. Widely studied for its influence on mitochondrial health, MOTS-c is believed to help regulate energy utilization, improve metabolic flexibility, and support physical performance at the cellular level. Research suggests MOTS-c may assist in enhancing glucose metabolism, improving insulin sensitivity, and supporting the body's natural response to metabolic stress \u2014 making it a growing area of interest in performance, weight management, and healthy aging research.", "meta": [["Pathways", "Metabolism \u00b7 Mitochondrial Function \u00b7 AMPK Activation"], ["Category", "Mitochondrial Peptide"], ["Quantity", "10 mg"]], "color": "#e03a3a"}, "tesa": {"name": "Tesamorelin", "tag": "Growth Hormone Secretagogue", "desc": "A growth hormone-releasing hormone (GHRH) analog widely studied for its ability to stimulate the body's natural production of growth hormone and IGF-1. Recognized for its potential to support fat metabolism, muscle preservation, and recovery processes, Tesamorelin has been researched for its role in promoting reductions in visceral fat, improving metabolic function, and supporting lean muscle maintenance through growth hormone signaling pathways. Research also highlights its potential in supporting sleep quality, cognitive function, and overall healthy aging through enhanced hormonal activity.", "meta": [["Pathways", "GHRH \u00b7 Growth Hormone \u00b7 IGF-1"], ["Category", "Growth Hormone Secretagogue"], ["Quantity", "10 mg"]], "color": "#6ea8c9"}, "ghrp": {"name": "GHRP-6 Acetate", "tag": "Growth Hormone Secretagogue Peptide", "desc": "A synthetic growth hormone secretagogue widely studied for its role in growth hormone release, recovery support, and metabolic function. GHRP-6 Acetate is recognized for its ability to stimulate the body's natural secretion of growth hormone through activation of the ghrelin receptor pathway. By supporting pulsatile growth hormone release, it has been investigated for its potential effects on tissue repair, recovery, body composition, and overall physiological resilience. Research also highlights its influence on appetite signaling and metabolic processes, making it a frequently explored compound within performance, wellness, and longevity-focused investigations.", "meta": [["Pathways", "Growth Hormone Release \u00b7 Ghrelin Receptor Activation \u00b7 Recovery Support \u00b7 Metabolic Function"], ["Category", "Growth Hormone Secretagogue Peptide"], ["Quantity", "10 mg"]], "color": "#4d72d9"}, "hcg": {"name": "HCG 5000iu", "tag": "Peptide Hormone", "desc": "A naturally occurring peptide hormone widely studied for its role in reproductive health, hormonal signaling, and endocrine function. Human Chorionic Gonadotropin (HCG) is recognized for its ability to stimulate key hormonal pathways that support testosterone production, fertility, and overall hormonal balance. By mimicking luteinizing hormone (LH), HCG helps promote testicular function and the maintenance of healthy hormone levels. Research also highlights its importance in preserving reproductive health, supporting endocrine recovery, and maintaining physiological function during periods of hormonal adjustment\u2014making it a widely utilized compound in clinical, wellness, and performance-focused protocols.", "meta": [["Pathways", "Hormonal Signaling \u00b7 Testosterone Production \u00b7 Reproductive Function \u00b7 Endocrine Support"], ["Category", "Peptide Hormone"], ["Quantity", "500 IU"]], "color": "#c0394d"}, "igf": {"name": "IGF-1 LR3", "tag": "Growth Factor Peptide", "desc": "A long-acting analog of Insulin-Like Growth Factor-1 (IGF-1), extensively studied for its role in cellular growth, tissue repair, and anabolic signaling. IGF-1 LR3 is engineered with an extended half-life, allowing for prolonged biological activity and sustained interaction with IGF-1 receptors throughout the body. Research has explored its potential to support muscle development, recovery processes, nutrient utilization, and cellular regeneration through activation of pathways involved in growth and protein synthesis. Its unique pharmacokinetic profile has made it a widely investigated compound in performance, recovery, and longevity-focused research.", "meta": [["Pathways", "IGF-1 Signaling \u00b7 Cellular Growth \u00b7 Protein Synthesis \u00b7 Tissue Recovery"], ["Category", "Growth Factor Peptide"], ["Quantity", "1 mg"]], "color": "#1e5ba8"}, "cjc": {"name": "CJC-1295 + Ipamorelin", "tag": "Growth Hormone Peptide Blend", "desc": "A synergistic peptide combination widely studied for its potential to support natural growth hormone production, recovery, and healthy aging. CJC-1295 and Ipamorelin work through complementary pathways to promote growth hormone release while supporting recovery, body composition, and overall metabolic function. This pairing has become a popular focus in performance, wellness, and longevity-oriented research due to its ability to enhance endogenous growth hormone signaling.", "meta": [["Pathways", "Growth Hormone Release \u00b7 Recovery Support \u00b7 Metabolic Function \u00b7 Healthy Aging"], ["Category", "Growth Hormone Peptide Blend"], ["Quantity", "5+5 mg"]], "color": "#a8a8a8"}, "pegmgf": {"name": "PEG-MGF", "tag": "Regenerative Research Peptide", "desc": "A modified peptide derivative of Mechano Growth Factor (MGF) designed with extended stability and circulation time. PEG-MGF has been studied for its potential role in supporting muscle recovery, cellular regeneration, and adaptive responses to physical stress. Research suggests it may influence pathways involved in tissue repair, muscle satellite cell activation, and recovery following intense training. Its prolonged activity profile has made it a subject of interest in regenerative medicine, performance science, and musculoskeletal research.", "meta": [["Pathways", "Muscle Recovery & Repair \u00b7 Satellite Cell Activation \u00b7 Tissue Regeneration \u00b7 Adaptive Growth Signaling"], ["Category", "Regenerative Research Peptide"], ["Quantity", "2 mg + 2 mg"]], "color": "#4a5568"}, "pt141": {"name": "PT-141 (Bremelanotide)", "tag": "Neuroregulatory Peptide", "desc": "A synthetic melanocortin receptor peptide studied for its influence on arousal, motivation, and neuroendocrine signaling. PT-141 works through central nervous system pathways distinct from traditional vascular-based approaches, making it a unique subject of research in sexual health and behavioral science. Studies suggest it may support libido, desire, and sexual function by modulating melanocortin receptors involved in reward, mood, and arousal processes. Its distinctive mechanism has made it a focus of investigation in neurobiology, sexual wellness, and peptide research.", "meta": [["Pathways", "Melanocortin Receptor Activation \u00b7 Neuroendocrine Signaling \u00b7 Arousal & Desire Regulation \u00b7 Central Nervous System Modulation"], ["Category", "Neuroregulatory Peptide"], ["Quantity", "10 mg"]], "color": "#8b3a8b"}, "ss31": {"name": "SS-31 (Elamipretide)", "tag": "Mitochondrial Support Peptide", "desc": "A mitochondria-targeting peptide studied for its potential role in supporting cellular energy production, mitochondrial function, and resilience against oxidative stress. SS-31 has been investigated for its ability to interact with mitochondrial membranes, helping maintain efficient energy generation and cellular performance. Research suggests it may support tissue health, recovery, and metabolic function by promoting mitochondrial integrity and reducing cellular stress. Its unique mechanism has made it a significant focus in longevity research, metabolic science, and studies of age-related cellular decline.", "meta": [["Pathways", "Mitochondrial Function & Integrity \u00b7 Cellular Energy Production (ATP) \u00b7 Oxidative Stress Reduction \u00b7 Cellular Resilience & Recovery"], ["Category", "Mitochondrial Support Peptide"], ["Quantity", "10 mg"]], "color": "#2d5a3d"}, "reta": {"name": "Retatrutide", "tag": "Featured Compound", "desc": "A triple-agonist peptide targeting GLP-1, GIP, and glucagon receptors \u2014 creating a powerful metabolic effect supporting significant fat loss, improved glycemic control, and potential muscle preservation. Clinical trials have shown weight reductions exceeding 20% within one year.", "meta": [["Pathways", "GLP-1 \u00b7 GIP \u00b7 GCG"], ["Cycle Length", "12\u201316 Weeks"], ["Clinical Results", "&gt;20% Reduction"]], "color": "#5cb870"}, "lcar": {"name": "L-Carnitine", "tag": "Metabolic Support Compound", "desc": "A naturally occurring amino acid derivative widely studied for its role in cellular energy production and metabolic health. L-Carnitine is recognized for its potential to support fatty acid transport, energy metabolism, and exercise recovery by facilitating the transport of long-chain fatty acids into the mitochondria for conversion into usable fuel. Research also highlights its potential in supporting cardiovascular health, cognitive function, and healthy aging \u2014 making it a widely regarded compound in sports nutrition, metabolic health, and longevity-focused investigations.", "meta": [["Pathways", "Fatty Acid Transport \u00b7 Mitochondrial Energy Production \u00b7 Cellular Metabolism"], ["Category", "Metabolic Support Compound"], ["Quantity", "500 mg"]], "color": "#9eb8d0"}, "aicar": {"name": "AICAR", "tag": "Metabolic Research Compound", "desc": "A research compound widely studied for its potential role in cellular energy regulation, metabolic function, and endurance support. AICAR is recognized for its ability to activate key pathways involved in energy metabolism, making it a subject of interest in performance, recovery, and longevity-focused research. Ongoing studies continue to explore its potential effects on metabolic efficiency, exercise adaptation, and cellular resilience.", "meta": [["Pathways", "Energy Metabolism \u00b7 AMPK Activation \u00b7 Endurance Support \u00b7 Cellular Function"], ["Category", "Metabolic Research Compound"], ["Quantity", "50 mg"]], "color": "#3a3a3a"}, "amino": {"name": "5-Amino-1MQ", "tag": "Metabolic Research Compound", "desc": "A small-molecule research compound studied for its potential role in cellular metabolism, energy regulation, and body composition pathways. 5-Amino-1MQ is recognized for its interaction with nicotinamide N-methyltransferase (NNMT), an enzyme associated with metabolic function and energy utilization. Research suggests it may influence pathways involved in fat metabolism, cellular energy balance, and metabolic efficiency. Its unique mechanism has made it a growing area of interest in metabolic research, healthy aging investigations, and body composition studies.", "meta": [["Pathways", "NNMT Inhibition \u00b7 Cellular Energy Regulation \u00b7 Fat Metabolism Support \u00b7 Metabolic Efficiency"], ["Category", "Metabolic Research Compound"], ["Quantity", "10 mg"]], "color": "#d97706"}, "vip": {"name": "VIP <span class=\"vip-exclusive\">Exclusive</span>", "tag": "Regulatory Neuropeptide", "desc": "A naturally occurring neuropeptide studied for its broad role in cellular communication, immune regulation, and neurological function. VIP has been investigated for its involvement in modulating inflammatory responses, supporting respiratory health, and maintaining normal nervous system signaling. Research suggests it may influence pathways related to immune balance, vasodilation, and tissue protection while contributing to overall cellular homeostasis. Its diverse biological functions have made it a subject of interest in immunology, neuroscience, and regenerative medicine research.", "meta": [["Pathways", "Immune System Modulation \u00b7 Neurotransmitter Signaling \u00b7 Inflammatory Response Regulation \u00b7 Cellular Protection & Homeostasis"], ["Category", "Regulatory Neuropeptide"], ["Quantity", "10 mg"]], "color": "#ffd700"}, "selank": {"name": "SELANK", "tag": "Cognitive Support Peptide", "desc": "A synthetic regulatory peptide studied for its potential role in supporting stress resilience, emotional balance, and cognitive performance. Selank has been investigated for its effects on neurotransmitter regulation, including pathways related to anxiety, focus, and mental clarity. Research suggests it may help promote a calm, balanced state without significant sedation while supporting memory, learning, and overall cognitive function. Its unique profile has made it a subject of interest in neuroscience, nootropic research, and investigations into stress adaptation and mental well-being.", "meta": [["Pathways", "Neurotransmitter Regulation \u00b7 Stress Response Modulation \u00b7 Cognitive Function & Memory \u00b7 Emotional Balance"], ["Category", "Cognitive Support Peptide"], ["Quantity", "10 mg"]], "color": "#2a9b9d"}, "semax": {"name": "SEMAX", "tag": "Cognitive Support Peptide", "desc": "A synthetic peptide derived from adrenocorticotropic hormone (ACTH) fragments, extensively studied for its potential role in cognitive performance, neuroprotection, and neurological resilience. Semax has been investigated for its influence on neurotrophic factors, neurotransmitter activity, and pathways associated with learning, memory, and mental clarity. Research suggests it may support cognitive function, focus, and adaptive responses to stress while promoting neuronal health. Its broad range of applications has made it a prominent subject in neuroscience, nootropic research, and neuroregenerative investigations.", "meta": [["Pathways", "Neurotrophic Factor Regulation \u00b7 Cognitive Function & Memory \u00b7 Neurotransmitter Modulation \u00b7 Neuroprotection & Neural Resilience"], ["Category", "Cognitive Support Peptide"], ["Quantity", "10 mg"]], "color": "#4338ca"}, "ghk": {"name": "GHK-Cu 100mg", "tag": "Copper Peptide (Tripeptide-1)", "desc": "A naturally occurring copper-binding peptide recognized for powerful regenerative and tissue-repair properties. Widely studied for stimulating collagen production, accelerating wound healing, and supporting cellular repair across dermatological, recovery, and longevity research.", "meta": [["Category", "Copper Peptide"], ["Quantity", "100 mg"], ["Key Benefits", "Regeneration \u00b7 Repair"]], "color": "#d966a0"}, "glut": {"name": "Glutathione", "tag": "Antioxidant Peptide", "desc": "A naturally occurring antioxidant compound widely recognized for its powerful role in cellular protection, detoxification, and overall wellness support. Found in nearly every cell of the body, glutathione defends against oxidative stress, supports immune function, and maintains healthy cellular activity. Research suggests it may contribute to improved skin appearance, enhanced recovery, reduced inflammation, and mitochondrial health \u2014 making it a highly regarded compound in anti-aging, detoxification, and performance-focused research.", "meta": [["Pathways", "Antioxidant Defense \u00b7 Detoxification \u00b7 Cellular Protection"], ["Category", "Antioxidant Peptide"], ["Quantity", "1500 mg"]], "color": "#c9a96e"}, "klow": {"name": "KLOW", "tag": "Regenerative Peptide Blend", "desc": "A multi-peptide blend designed to support recovery, tissue repair, and regenerative processes. KLOW combines BPC-157, TB-500, GHK-Cu, and KPV\u2014four extensively studied peptides recognized for their roles in collagen production, tissue remodeling, inflammatory balance, and cellular repair. Its multi-pathway approach has made it a popular compound in recovery, wellness, and longevity-focused research.", "meta": [["Pathways", "Tissue Repair \u00b7 Collagen Synthesis \u00b7 Angiogenesis \u00b7 Inflammatory Regulation"], ["Category", "Regenerative Peptide Blend"], ["Quantity", "80 mg (GHK-Cu 50 mg \u00b7 BPC-157 10 mg \u00b7 TB-500 10 mg \u00b7 KPV 10 mg)"]], "color": "#6b3fa0"}};
+
+const _pModalOverlay = document.getElementById('pModalOverlay');
+const _pModalImg     = document.getElementById('pModalImg');
+const _pModalCat     = document.getElementById('pModalCat');
+const _pModalName    = document.getElementById('pModalName');
+const _pModalDesc    = document.getElementById('pModalDesc');
+const _pModalMeta    = document.getElementById('pModalMeta');
+let _pModalLastFocus = null;
+
+function openProductModal(id) {
+  const data = PRODUCTS_META[id];
+  if (!data || !_pModalOverlay) return;
+
+  const cardImg = document.querySelector(`.p-box[data-p="${id}"] img`);
+  _pModalImg.src = cardImg ? cardImg.src : '';
+  _pModalImg.alt = data.tag || data.name;
+
+  _pModalCat.textContent  = data.tag || '';
+  _pModalCat.style.color  = data.color || '';
+  _pModalName.innerHTML   = data.name || '';
+  _pModalDesc.textContent = data.desc || '';
+
+  _pModalMeta.innerHTML = (data.meta || []).map(([label, value]) => `
+    <div class="p-modal-mi">
+      <p class="p-modal-ml">${label}</p>
+      <p class="p-modal-mv">${value}</p>
+    </div>
+  `).join('');
+
+  document.getElementById('pModal').style.setProperty('--pc', data.color || 'var(--accent)');
+
+  _pModalLastFocus = document.activeElement;
+  _pModalOverlay.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  if (_lenis) _lenis.stop();
+  document.getElementById('pModalClose').focus();
+}
+
+function closeProductModal() {
+  if (!_pModalOverlay) return;
+  _pModalOverlay.classList.remove('open');
+  document.body.style.overflow = '';
+  if (_lenis) _lenis.start();
+  if (_pModalLastFocus) _pModalLastFocus.focus();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && _pModalOverlay && _pModalOverlay.classList.contains('open')) {
+    closeProductModal();
+  }
+});
+
+// Enter/Space activates a focused card (keyboard accessibility)
+document.querySelectorAll('.p-box').forEach(box => {
+  box.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      box.click();
+    }
+  });
+});
