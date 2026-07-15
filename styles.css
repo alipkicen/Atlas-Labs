@@ -1761,27 +1761,47 @@ nav.stuck::after {
 .atlas-hero{position:relative;padding-bottom:2rem}
 .atlas-hero-bg{
   position:absolute;inset:0;z-index:0;
-  background:radial-gradient(ellipse 60% 45% at 50% 38%,rgba(201,169,110,.28),rgba(6,8,10,0) 65%),var(--bg);
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 38%,rgba(201,169,110,.28),rgba(6,8,10,0) 65%),
+    radial-gradient(ellipse 70% 40% at 15% 85%,rgba(201,169,110,.16),rgba(6,8,10,0) 70%),
+    radial-gradient(ellipse 70% 40% at 85% 85%,rgba(201,169,110,.16),rgba(6,8,10,0) 70%),
+    var(--bg);
+}
+.atlas-hero-bg::before,
+.atlas-hero-bg::after{
+  content:'';
+  position:absolute;
+  top:44%;left:50%;
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  border:1px solid rgba(201,169,110,.18);
+  pointer-events:none;
+}
+.atlas-hero-bg::before{width:640px;height:640px}
+.atlas-hero-bg::after{width:820px;height:820px;border-color:rgba(201,169,110,.1)}
+@media(max-width:700px){
+  .atlas-hero-bg::before{width:400px;height:400px}
+  .atlas-hero-bg::after{width:520px;height:520px}
 }
 .atlas-figure{
   position:relative;z-index:1;
   width:100%;max-width:520px;margin:0 auto;
   min-height:900px;
+  perspective:1400px;
 }
 .atlas-img{
   display:block;width:100%;height:auto;
-  filter:brightness(1.05) contrast(1.05);
-  -webkit-mask-image:radial-gradient(ellipse 78% 72% at 50% 42%,#000 55%,transparent 90%);
-  mask-image:radial-gradient(ellipse 78% 72% at 50% 42%,#000 55%,transparent 90%);
+  filter:drop-shadow(0 25px 40px rgba(0,0,0,.6));
   pointer-events:none;
   user-select:none;
 }
 .atlas-panel{
   position:absolute;
   top:16%;left:50%;
-  transform:translateX(-50%);
+  transform:translateX(-50%) rotateX(8deg) rotateY(-4deg);
+  transform-style:preserve-3d;
   width:82%;max-width:420px;
-  box-shadow:0 40px 70px -10px rgba(0,0,0,.7),0 0 0 1px rgba(201,169,110,.15);
+  box-shadow:0 45px 80px -12px rgba(0,0,0,.75),0 0 0 1px rgba(201,169,110,.15);
   z-index:2;
 }
 @media(max-width:700px){
@@ -1791,5 +1811,57 @@ nav.stuck::after {
 }
 @media(max-width:480px){
   .atlas-figure{max-width:270px;min-height:700px}
-  .atlas-panel{width:92%;padding:1.2rem .9rem;gap:1.1rem!important}
+  .atlas-panel{width:92%;padding:1.2rem .9rem;gap:1.1rem!important;transform:translateX(-50%) rotateX(0) rotateY(0)}
+}
+
+/* Atlas panel heading — serif "Contact Us" title with diamond divider,
+   matching the luxury reference composition */
+.atlas-panel-head{width:100%;text-align:center;margin-bottom:.2rem}
+.atlas-panel-title{
+  font-family:'Cormorant Garamond',serif;
+  font-weight:600;
+  font-size:clamp(1.7rem,3vw,2.3rem);
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--accent);
+  margin-bottom:.9rem;
+}
+.atlas-divider{
+  display:flex;align-items:center;justify-content:center;gap:.7rem;
+}
+.atlas-divider span:not(.atlas-divider-dot){
+  display:block;width:44px;height:1px;
+  background:linear-gradient(to right,transparent,rgba(201,169,110,.6));
+}
+.atlas-divider span:last-child{
+  background:linear-gradient(to left,transparent,rgba(201,169,110,.6));
+}
+.atlas-divider-dot{
+  width:7px;height:7px;
+  background:var(--accent);
+  transform:rotate(45deg);
+}
+@media(max-width:480px){
+  .atlas-panel-title{font-size:1.5rem;letter-spacing:.08em}
+  .atlas-divider span:not(.atlas-divider-dot){width:28px}
+}
+
+/* Ornate gold corner brackets on the Atlas contact panel */
+.atlas-panel{position:absolute} /* re-affirm — corners need a positioned parent */
+.atlas-corner{
+  position:absolute;
+  width:26px;height:26px;
+  pointer-events:none;
+  z-index:3;
+}
+.atlas-corner-tl{top:10px;left:10px;border-top:2px solid var(--accent);border-left:2px solid var(--accent)}
+.atlas-corner-tr{top:10px;right:10px;border-top:2px solid var(--accent);border-right:2px solid var(--accent)}
+.atlas-corner-bl{bottom:10px;left:10px;border-bottom:2px solid var(--accent);border-left:2px solid var(--accent)}
+.atlas-corner-br{bottom:10px;right:10px;border-bottom:2px solid var(--accent);border-right:2px solid var(--accent)}
+@media(max-width:480px){
+  .atlas-corner{width:18px;height:18px}
+  .atlas-corner-tl,.atlas-corner-tr{top:7px}
+  .atlas-corner-bl,.atlas-corner-br{bottom:7px}
+  .atlas-corner-tl,.atlas-corner-bl{left:7px}
+  .atlas-corner-tr,.atlas-corner-br{right:7px}
 }
