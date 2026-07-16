@@ -1786,7 +1786,6 @@ nav.stuck::after {
 .atlas-figure{
   position:relative;z-index:1;
   width:100%;max-width:520px;margin:0 auto;
-  min-height:900px;
   perspective:1400px;
 }
 .atlas-img{
@@ -1796,22 +1795,22 @@ nav.stuck::after {
   user-select:none;
 }
 .atlas-panel{
-  position:absolute;
-  top:16%;left:50%;
-  transform:translateX(-50%) rotateX(8deg) rotateY(-4deg);
+  position:relative;
+  margin:-126% auto 2.5rem;
+  transform:rotateX(8deg) rotateY(-4deg);
   transform-style:preserve-3d;
   width:82%;max-width:420px;
   box-shadow:0 45px 80px -12px rgba(0,0,0,.75),0 0 0 1px rgba(201,169,110,.15);
   z-index:2;
 }
 @media(max-width:700px){
-  .atlas-figure{max-width:340px;min-height:760px}
-  .atlas-panel{top:15%;width:88%;padding:1.6rem 1.2rem}
+  .atlas-figure{max-width:420px}
+  .atlas-panel{width:88%;padding:1.6rem 1.2rem}
   .atlas-panel .f-branch-text{font-size:.82rem}
 }
 @media(max-width:480px){
-  .atlas-figure{max-width:270px;min-height:700px}
-  .atlas-panel{width:92%;padding:1.2rem .9rem;gap:1.1rem!important;transform:translateX(-50%) rotateX(0) rotateY(0)}
+  .atlas-figure{max-width:360px}
+  .atlas-panel{width:92%;padding:1.2rem .9rem;gap:1.1rem!important;transform:none}
 }
 
 /* Atlas panel heading — serif "Contact Us" title with diamond divider,
@@ -1847,7 +1846,7 @@ nav.stuck::after {
 }
 
 /* Ornate gold corner brackets on the Atlas contact panel */
-.atlas-panel{position:absolute} /* re-affirm — corners need a positioned parent */
+/* .atlas-panel already has position:relative set above, which is all the corner brackets below need to anchor to */
 .atlas-corner{
   position:absolute;
   width:26px;height:26px;
@@ -1864,4 +1863,9 @@ nav.stuck::after {
   .atlas-corner-bl,.atlas-corner-br{bottom:7px}
   .atlas-corner-tl,.atlas-corner-bl{left:7px}
   .atlas-corner-tr,.atlas-corner-br{right:7px}
+}
+
+.sr-only{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;
 }
