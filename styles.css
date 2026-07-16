@@ -1743,13 +1743,25 @@ nav.stuck::after {
   flex-direction:column;
   align-items:center;
   text-align:center;
-  gap:.6rem;
+  gap:.25rem;
 }
 .iq-contact .f-branch-text{
-  display:flex;flex-direction:column;align-items:center;gap:.3rem;
+  display:flex;flex-direction:column;align-items:center;gap:.1rem;
 }
 .iq-contact .f-branch-flag{margin-right:0}
 .iq-contact .f-branch .f-branch-phone{display:block}
+
+/* Compact sizing specific to the Atlas panel (small box, minimal spacing) */
+.atlas-panel.v-panel{padding:1.3rem 1.1rem;max-width:300px}
+.atlas-panel .atlas-panel-head{margin-bottom:0}
+.atlas-panel .atlas-panel-title{font-size:1.3rem;margin-bottom:.4rem}
+.atlas-panel .atlas-divider{margin-bottom:.2rem}
+.atlas-panel .atlas-divider span:not(.atlas-divider-dot){width:26px}
+.atlas-panel .f-branch-badge{width:26px;height:26px;min-width:26px}
+.atlas-panel .f-branch-icon{width:12px;height:12px}
+.atlas-panel .f-branch-flag{font-size:.75rem;line-height:1}
+.atlas-panel .f-branch-text{font-size:.7rem!important;gap:0!important}
+.atlas-panel .f-branch-phone{font-size:.62rem!important;opacity:.75}
 
 /* ══════════════════════════════════════════════════════════════
    INQUIRE PAGE — Atlas statue composite
