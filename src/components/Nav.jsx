@@ -1,17 +1,41 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { useLenis } from 'lenis/react';
 
 export default function Nav() {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const lenis = useLenis();
+
+  const scrollToId = (id) => {
+    const target = document.getElementById(id);
+    if (!target) return;
+    if (lenis) {
+      lenis.scrollTo(target, { offset: -80 });
+    } else {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const goToSection = (e, id) => {
+    e.preventDefault();
+    close();
+    if (pathname === '/') {
+      scrollToId(id);
+    } else {
+      navigate('/#' + id);
+    }
+  };
 
   return (
     <>
       <div className={'mob-menu' + (open ? ' open' : '')} id="mobMenu">
-        <Link to="/#about" className="ml" onClick={close}>About</Link>
-        <Link to="/#products" className="ml" onClick={close}>Products</Link>
+        <Link to="/#about" className="ml" onClick={(e) => goToSection(e, 'about')}>About</Link>
+        <Link to="/#products" className="ml" onClick={(e) => goToSection(e, 'products')}>Products</Link>
         <Link to="/verify" className="ml" onClick={close}>Verify</Link>
-        <Link to="/#contact" className="ml" onClick={close}>Contact</Link>
+        <Link to="/#contact" className="ml" onClick={(e) => goToSection(e, 'contact')}>Contact</Link>
         <Link to="/inquire" className="ml" onClick={close} style={{ color: 'var(--accent)' }}>Inquire</Link>
       </div>
 
@@ -43,10 +67,10 @@ export default function Nav() {
           </span>
         </Link>
         <ul className="n-links">
-          <li><Link to="/#about">About</Link></li>
-          <li><Link to="/#products">Products</Link></li>
+          <li><Link to="/#about" onClick={(e) => goToSection(e, 'about')}>About</Link></li>
+          <li><Link to="/#products" onClick={(e) => goToSection(e, 'products')}>Products</Link></li>
           <li><Link to="/verify">Verify</Link></li>
-          <li><Link to="/#contact">Contact</Link></li>
+          <li><Link to="/#contact" onClick={(e) => goToSection(e, 'contact')}>Contact</Link></li>
         </ul>
         <Link to="/inquire" className="n-cta mag">Inquire</Link>
         <button

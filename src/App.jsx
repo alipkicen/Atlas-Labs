@@ -45,12 +45,48 @@ function LenisGSAPBridge() {
 
 function ScrollReset() {
   const lenis = useLenis();
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
 
   useEffect(() => {
+    if (hash) return;
     if (lenis) lenis.scrollTo(0, { immediate: true });
     ScrollTrigger.refresh();
-  }, [pathname, lenis]);
+  }, [pathname, hash, lenis]);
+
+  return null;
+}
+
+function HashScroll() {
+  const lenis = useLenis();
+  const { pathname, hash } = useLocation();
+
+  useEffect(() => {
+    if (!hash) return;
+
+    let cancelled = false;
+
+    const scrollToTarget = (attempt = 0) => {
+      if (cancelled) return;
+      const target = document.querySelector(hash);
+      if (target) {
+        ScrollTrigger.refresh();
+        if (lenis) {
+          lenis.scrollTo(target, { offset: -80 });
+        } else {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      } else if (attempt < 20) {
+        setTimeout(() => scrollToTarget(attempt + 1), 100);
+      }
+    };
+
+    const timer = setTimeout(() => scrollToTarget(), 100);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [pathname, hash, lenis]);
 
   return null;
 }
@@ -60,6 +96,7 @@ export default function App() {
     <ReactLenis root options={{ lerp: 0.1, duration: 1.2, smoothWheel: true, autoRaf: false }}>
       <LenisGSAPBridge />
       <ScrollReset />
+      <HashScroll />
 
       <Loader />
       <Cursor />
